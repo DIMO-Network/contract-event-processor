@@ -1,4 +1,4 @@
-FROM golang:1.23 AS build
+FROM golang:1.27 AS build
 
 WORKDIR /go/src/github.com/DIMO-Network/contract-event-processor/
 COPY . /go/src/github.com/DIMO-Network/contract-event-processor/
