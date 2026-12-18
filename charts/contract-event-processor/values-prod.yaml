@@ -2,7 +2,7 @@ replicaCount: 1
 image:
   repository: dimozone/contract-event-processor
   pullPolicy: IfNotPresent
-  tag: 0.2.16
+  tag: 0.2.17
 cronJob:
   enabled: false
 env:
