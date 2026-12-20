@@ -2,7 +2,7 @@ replicaCount: 1
 image:
   repository: dimozone/contract-event-processor
   pullPolicy: IfNotPresent
-  tag: e49dd6e
+  tag: afb4d35
 imagePullSecrets: []
 nameOverride: ''
 fullnameOverride: ''
