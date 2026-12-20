@@ -15,8 +15,9 @@ import (
 	"github.com/DIMO-Network/contract-event-processor/internal/config"
 	"github.com/DIMO-Network/contract-event-processor/internal/infrastructure/metrics"
 	"github.com/DIMO-Network/contract-event-processor/models"
-	"github.com/DIMO-Network/shared"
-	"github.com/DIMO-Network/shared/db"
+	"github.com/DIMO-Network/shared/pkg/db"
+	"github.com/DIMO-Network/shared/pkg/payloads"
+	ssettings "github.com/DIMO-Network/shared/pkg/settings"
 	"github.com/IBM/sarama"
 	ethereum "github.com/ethereum/go-ethereum"
 	"github.com/ethereum/go-ethereum/accounts/abi"
@@ -101,7 +102,7 @@ func retry(f func() error, retry int, wait time.Duration) error {
 }
 
 func NewBlockListener(s config.Settings, logger zerolog.Logger, producer sarama.SyncProducer, configPath string) (*BlockListener, error) {
-	conf, err := shared.LoadConfig[ChainDetails](configPath)
+	conf, err := ssettings.LoadConfig[ChainDetails](configPath)
 	if err != nil {
 		return nil, err
 	}
@@ -396,7 +397,7 @@ func (bl *BlockListener) ProcessBlock(ctx context.Context, blockNum *big.Int) er
 
 		logger.Info().Msg("Emitting event.")
 
-		event := shared.CloudEvent[Event]{
+		event := payloads.CloudEvent[Event]{
 			ID:          ksuid.New().String(),
 			Source:      fmt.Sprintf("chain/%d", bl.chainID),
 			Subject:     hexutil.Encode(vLog.Address.Bytes()),
@@ -437,7 +438,7 @@ func (bl *BlockListener) ProcessBlock(ctx context.Context, blockNum *big.Int) er
 		metrics.KafkaEventMessageSent.Inc()
 	}
 
-	event := shared.CloudEvent[Block]{
+	event := payloads.CloudEvent[Block]{
 		ID:     ksuid.New().String(),
 		Source: fmt.Sprintf("chain/%d", bl.chainID),
 		Type:   "zone.dimo.block.complete",

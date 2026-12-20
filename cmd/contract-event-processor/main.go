@@ -14,7 +14,8 @@ import (
 	"github.com/DIMO-Network/contract-event-processor/internal/services"
 	"golang.org/x/sync/errgroup"
 
-	"github.com/DIMO-Network/shared"
+	"github.com/DIMO-Network/server-garage/pkg/fibercommon"
+	ssettings "github.com/DIMO-Network/shared/pkg/settings"
 	"github.com/IBM/sarama"
 	"github.com/gofiber/adaptor/v2"
 	"github.com/gofiber/fiber/v2"
@@ -34,7 +35,7 @@ func main() {
 		}
 	}
 
-	settings, err := shared.LoadConfig[config.Settings]("settings.yaml")
+	settings, err := ssettings.LoadConfig[config.Settings]("settings.yaml")
 	if err != nil {
 		logger.Fatal().Err(err).Msg("couldn't load settings")
 	}
@@ -102,11 +103,7 @@ func main() {
 }
 
 func serveMonitoring(ctx context.Context, port string, logger *zerolog.Logger) error {
-	monApp := fiber.New(fiber.Config{DisableStartupMessage: true})
-
-	// Health check.
-	monApp.Get("/", func(c *fiber.Ctx) error { return nil })
-	monApp.Get("/metrics", adaptor.HTTPHandler(promhttp.Handler()))
+	monApp := newMonitoringApp()
 
 	go func() {
 		if err := monApp.Listen(":" + port); err != nil {
@@ -118,4 +115,16 @@ func serveMonitoring(ctx context.Context, port string, logger *zerolog.Logger) e
 	<-ctx.Done()
 
 	return monApp.Shutdown()
+}
+
+// newMonitoringApp builds the health check and metrics server.
+func newMonitoringApp() *fiber.App {
+	monApp := fiber.New(fiber.Config{DisableStartupMessage: true})
+	monApp.Use(fibercommon.DecompressionLimit(0))
+
+	// Health check.
+	monApp.Get("/", func(c *fiber.Ctx) error { return nil })
+	monApp.Get("/metrics", adaptor.HTTPHandler(promhttp.Handler()))
+
+	return monApp
 }
